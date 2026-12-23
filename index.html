@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f6f3">
     <title>Työkartta | MHU</title>
-    <script src="auth-gate.js?v=public-demo-1"></script>
+    <script src="i18n.js?v=language-1"></script>
+    <script src="auth-gate.js?v=language-1"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="styles.css?v=public-demo-1">
+    <link rel="stylesheet" href="styles.css?v=language-1">
   </head>
   <body>
     <div class="app-shell">
@@ -37,6 +38,13 @@
             <h1>Työkartta</h1>
           </div>
           <div class="topbar-actions">
+            <label class="language-switcher">
+              <span class="sr-only">Kieli / Language</span>
+              <select id="language-select" aria-label="Kieli / Language">
+                <option value="fi">Suomi</option>
+                <option value="en">English</option>
+              </select>
+            </label>
             <div class="sync-status"><span class="status-dot"></span><span>Tiedot tallessa</span></div>
             <span class="topbar-separator"></span>
             <div class="user-info"><span class="user-name">Veeti Nurminen</span><span class="user-role">Työnjohto</span></div>
@@ -288,8 +296,9 @@
       <img id="photo-lightbox-image" alt="">
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script>window.mhuI18n.translateStatic(document.body);</script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="jamsa-roads.js"></script>
-    <script src="app.js?v=public-demo-1"></script>
+    <script src="app.js?v=language-1"></script>
   </body>
 </html>

@@ -28,6 +28,11 @@
   overlay.id = "auth-gate-overlay";
   overlay.innerHTML = `
     <form id="auth-gate-form">
+      <label for="auth-language-select">Kieli / Language</label>
+      <select id="auth-language-select" aria-label="Kieli / Language">
+        <option value="fi">Suomi</option>
+        <option value="en">English</option>
+      </select>
       <h1>Kirjaudu sisään</h1>
       <p>Kirjaudu demoon. Älä syötä luottamuksellisia tietoja; tämä prototyyppi ei suojaa tietoja palvelintasolla.</p>
       <label for="auth-gate-username">Käyttäjätunnus</label>
@@ -55,7 +60,7 @@
     #auth-gate-overlay h1 { font-size: 1.25rem; margin: 0; }
     #auth-gate-overlay p { margin: 0; color: #555; font-size: 0.9rem; }
     #auth-gate-overlay label { margin-bottom: -0.5rem; color: #38483e; font-size: 0.85rem; font-weight: 600; }
-    #auth-gate-overlay input {
+    #auth-gate-overlay input, #auth-gate-overlay select {
       padding: 0.6rem 0.75rem; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem;
     }
     #auth-gate-overlay button {
@@ -67,8 +72,12 @@
   `;
 
   document.addEventListener("DOMContentLoaded", () => {
+    window.mhuI18n.translateStatic(overlay);
     document.head.appendChild(style);
     document.body.appendChild(overlay);
+    const languageSelect = document.querySelector("#auth-language-select");
+    languageSelect.value = window.mhuI18n.language;
+    languageSelect.addEventListener("change", () => window.mhuI18n.changeLanguage(languageSelect.value));
     const form = document.querySelector("#auth-gate-form");
     const username = document.querySelector("#auth-gate-username");
     const input = document.querySelector("#auth-gate-input");

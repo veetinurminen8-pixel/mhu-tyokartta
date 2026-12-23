@@ -48,3 +48,5 @@ Esimerkkityöt ja käyttäjän lisäämät työt tallentuvat selaimen paikallise
 [Avaa julkinen demo](https://veetinurminen8-pixel.github.io/mhu-tyokartta/?demo=1). Demo ei vaadi kirjautumista ja tallentaa työt erilleen tavallisen näkymän tiedoista samaan selaimeen. Älä lisää demoon oikeita tai luottamuksellisia tietoja. Demo ei synkronoi töitä selainten tai käyttäjien välillä.
 
 Omat demotyöt poistuvat 24 tunnin kuluttua lisäämisestä. Esimerkkityöhön tehdyt muutokset vanhenevat 24 tunnin kuluttua ensimmäisestä muutoksesta ja alkuperäinen esimerkkityö palautuu. Vanhentuminen tarkistetaan sovelluksen käynnistyessä ja sen ollessa auki; jos selain on suljettu, poisto tapahtuu seuraavan käynnistyksen yhteydessä. **Tyhjennä omat demotyöt** -painike palauttaa kaikki esimerkkityöt vahvistuksen jälkeen.
+
+Käyttöliittymän kielen voi vaihtaa suomen ja englannin välillä yläreunan kielivalinnasta. Valinta tallentuu selaimeen. Käyttäjien kirjoittamia tekstejä ei käännetä automaattisesti.

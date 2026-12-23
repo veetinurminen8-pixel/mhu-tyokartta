@@ -1,3 +1,5 @@
+const t = window.mhuI18n.text;
+const isEnglish = window.mhuI18n.language === "en";
 const source = window.mhuJamsaContract;
 if (!source || source.type !== "FeatureCollection" || !Array.isArray(source.features) || source.features.length === 0) {
   throw new Error("Väyläviraston Jämsän tieaineisto puuttuu tai on virheellinen.");
@@ -5,8 +7,8 @@ if (!source || source.type !== "FeatureCollection" || !Array.isArray(source.feat
 
 const contract = {
   id: "jamsa",
-  name: "Jämsän hoitourakka",
-  area: "Jämsä · Keski-Suomi",
+  name: t("Jämsän hoitourakka"),
+  area: t("Jämsä · Keski-Suomi"),
   officialName: source.contract,
   code: source.contractCode,
   roads: [...new Set(source.features.map(feature => String(feature.properties.tie)))].sort((left, right) => Number(left) - Number(right))
@@ -55,8 +57,8 @@ const indexedFeatures = source.features.map(feature => {
   };
 });
 const roadsById = new Map(contract.roads.map(road => [road, indexedFeatures.filter(indexed => indexed.roadId === road)]));
-const roadLabel = tie => Number(tie) === 9 ? "Valtatie 9" : `Tie ${tie}`;
-const taskSideLabel = side => side === "right" ? "Oikea" : side === "left" ? "Vasen" : "";
+const roadLabel = tie => Number(tie) === 9 ? (isEnglish ? "Main road 9" : "Valtatie 9") : `${isEnglish ? "Road" : "Tie"} ${tie}`;
+const taskSideLabel = side => side === "right" ? t("Oikea") : side === "left" ? t("Vasen") : "";
 const roadFeatureGroups = new Map();
 const signImageFiles = {
   A1: "A1.1.svg",
@@ -118,6 +120,9 @@ const taskTypeImages = {
   "rest-area": { src: "rest-area-icon.png?v=generated-bus-shelter", alt: "Pysäkkikatos" },
   "guardrail-damage": { src: "guardrail-damage-icon.png", alt: "Tienkaide ja punainen rasti" }
 };
+Object.values(taskTypes).forEach(type => { type.label = t(type.label); });
+Object.keys(removedTaskTypeLabels).forEach(type => { removedTaskTypeLabels[type] = t(removedTaskTypeLabels[type]); });
+Object.values(taskTypeImages).forEach(image => { image.alt = t(image.alt); });
 const isPublicDemo = new URLSearchParams(window.location.search).get("demo") === "1";
 const demoLifetimeMs = 24 * 60 * 60 * 1000;
 const storageSuffix = isPublicDemo ? "-public-demo" : "";
@@ -129,6 +134,18 @@ const seedTasks = [
   { id: "jamsa-02", contract: contract.id, type: "road-settlement", road: "6040", lat: 61.9181, lng: 25.1686, location: "Jämsä · pohjoinen", description: "Tarkistetaan tien reunan painuma ja korjataan vaurioitunut kohta.", date: "Tänään, 08.15" },
   { id: "jamsa-03", contract: contract.id, type: "sign", sign: taskTypesText[2], road: "9", lat: 61.8186, lng: 25.0204, location: "Jämsän länsiosa", description: "Nopeusrajoitusmerkki on kääntynyt vinoon. Oikaistaan pylväs.", date: "Eilen, 15.30" }
 ];
+function displayTaskField(task, field) {
+  const original = seedTasks.find(seed => seed.id === task.id);
+  return original && task[field] === original[field] ? t(task[field]) : task[field];
+}
+function displayTaskDate(value) {
+  if (!value) return t("Juuri lisätty");
+  return isEnglish ? value.replace(/^Tänään, /, "Today, ").replace(/^Eilen, /, "Yesterday, ") : value;
+}
+function formDescription(task) {
+  const value = document.querySelector("#work-description").value.trim();
+  return task && value === displayTaskField(task, "description") ? task.description : value;
+}
 
 const contractSelect = document.querySelector("#contract-select");
 const taskList = document.querySelector("#task-list");
@@ -381,10 +398,10 @@ function updateMapFilterSummary() {
   const visibleCount = visibleTaskTypes.size;
   const summary = document.querySelector("#map-filter-summary");
   summary.textContent = visibleCount === total
-    ? "Näytä kaikki työtyypit"
+    ? t("Näytä kaikki työtyypit")
     : visibleCount === 0
-      ? "Työtyypit piilotettu"
-      : `Näytetään ${visibleCount} / ${total} työtyyppiä`;
+      ? t("Työtyypit piilotettu")
+      : isEnglish ? `Showing ${visibleCount} / ${total} task types` : `Näytetään ${visibleCount} / ${total} työtyyppiä`;
   const selectAll = document.querySelector("#map-filter-all");
   selectAll.checked = visibleCount === total;
   selectAll.indeterminate = visibleCount > 0 && visibleCount < total;
@@ -404,12 +421,12 @@ function saveVisibleTaskTypes() {
 function saveTasks() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(currentTasks));
-    document.querySelector(".sync-status span:last-child").textContent = "Tiedot tallessa";
+    document.querySelector(".sync-status span:last-child").textContent = t("Tiedot tallessa");
     document.querySelector(".status-dot").style.background = "#4da878";
     return true;
   } catch (error) {
     console.error("Töiden tallentaminen epäonnistui.", error);
-    document.querySelector(".sync-status span:last-child").textContent = "Tallennus ei onnistunut";
+    document.querySelector(".sync-status span:last-child").textContent = t("Tallennus ei onnistunut");
     document.querySelector(".status-dot").style.background = "#c07848";
     showToast("Tallennus epäonnistui. Tarkista selaimen tallennustila.");
     return false;
@@ -426,19 +443,19 @@ const roadDisplay = document.querySelector("#work-road-display");
 
 function setRoadDisplay(roadId) {
   roadSelect.value = roadId ? String(roadId) : "";
-  roadDisplay.textContent = roadId ? roadLabel(roadId) : "Tieosuus täyttyy automaattisesti sijainnin valinnasta";
+  roadDisplay.textContent = roadId ? roadLabel(roadId) : t("Tieosuus täyttyy automaattisesti sijainnin valinnasta");
   roadDisplay.classList.toggle("placeholder", !roadId);
 }
 
 function setLocationDisplay(roadId, roadAddress, latlng) {
   const addressText = formatRoadAddress(roadAddress);
-  locationPrimary.textContent = [roadId ? roadLabel(roadId) : "", addressText].filter(Boolean).join(" · ") || "Sijainti valittu";
+  locationPrimary.textContent = [roadId ? roadLabel(roadId) : "", addressText].filter(Boolean).join(" · ") || t("Sijainti valittu");
   locationSecondary.textContent = latlng ? formatCoordinates(latlng) : "";
   locationDisplay.classList.remove("placeholder");
 }
 
 function resetLocationDisplay() {
-  locationPrimary.textContent = "Valitse sijainti kartalta";
+  locationPrimary.textContent = t("Valitse sijainti kartalta");
   locationSecondary.textContent = "";
   locationDisplay.classList.add("placeholder");
 }
@@ -470,14 +487,14 @@ function roadAddressAtProgress(indexedFeature, progressLength) {
 function formatRoadAddress(roadAddress) {
   if (!roadAddress) return "";
   if (Number.isFinite(roadAddress.osa) && Number.isFinite(roadAddress.etaisyys)) {
-    return `tieosa ${roadAddress.osa} · etäisyys ${roadAddress.etaisyys} m`;
+    return isEnglish ? `section ${roadAddress.osa} · distance ${roadAddress.etaisyys} m` : `tieosa ${roadAddress.osa} · etäisyys ${roadAddress.etaisyys} m`;
   }
   if (Number.isFinite(roadAddress.osaFrom) && Number.isFinite(roadAddress.osaTo)) {
     // Aineistossa tämä tien osuus on tallennettu yhtenä useita tieosia kattavana
     // geometriana, joten tarkkaa tieosan ja etäisyyden rajakohtaa ei tunneta.
     // Näytetään rehellisesti, ettei tarkkaa sijaintia tiedetä, sen sijaan että
     // arvattaisiin mahdollisesti väärä yksittäisarvo.
-    return `tarkka tieosa ei tiedossa (tieosat ${roadAddress.osaFrom}–${roadAddress.osaTo})`;
+    return isEnglish ? `exact section unknown (sections ${roadAddress.osaFrom}–${roadAddress.osaTo})` : `tarkka tieosa ei tiedossa (tieosat ${roadAddress.osaFrom}–${roadAddress.osaTo})`;
   }
   return "";
 }
@@ -556,7 +573,7 @@ function taskIcon(task) {
   if (task.type === "invasive-species") {
     return L.divIcon({
       className: "task-map-icon invasive-species-map-icon",
-      html: `<img src="${invasiveSpeciesImageUrl}" alt="Vieraslajivaroitusmerkki">`,
+      html: `<img src="${invasiveSpeciesImageUrl}" alt="${t("Vieraslajivaroitusmerkki")}">`,
       iconSize: [44, 44],
       iconAnchor: [22, 22],
       tooltipAnchor: [0, -22],
@@ -566,7 +583,7 @@ function taskIcon(task) {
   if (task.type === "oil-gravel") {
     return L.divIcon({
       className: "task-map-icon patching-need-map-icon",
-      html: '<img src="patching-need-icon.svg" alt="Kuoppa asfaltissa">',
+      html: `<img src="patching-need-icon.svg" alt="${t("Kuoppa asfaltissa")}">`,
       iconSize: [44, 44],
       iconAnchor: [22, 22],
       tooltipAnchor: [0, -22],
@@ -576,7 +593,7 @@ function taskIcon(task) {
   if (task.type === "roadwork") {
     return L.divIcon({
       className: "task-map-icon roadwork-map-icon",
-      html: `<span class="roadwork-sign-icon"><img src="${signImageBaseUrl}${signImageFiles.A11}" alt="A11 – Tietyö"><span class="roadwork-alert" aria-hidden="true">!</span></span>`,
+      html: `<span class="roadwork-sign-icon"><img src="${signImageBaseUrl}${signImageFiles.A11}" alt="${t("A11 – Tietyö")}"><span class="roadwork-alert" aria-hidden="true">!</span></span>`,
       iconSize: [44, 44],
       iconAnchor: [22, 22],
       tooltipAnchor: [0, -22],
@@ -614,7 +631,7 @@ function taskIcon(task) {
         : "";
     return L.divIcon({
       className: "task-map-icon sign-map-icon",
-      html: `<span class="traffic-sign-marker${signShapeClass}"><img src="${signImageBaseUrl}${signImageFile}" alt="${escapeHtml(task.sign)}"></span>`,
+      html: `<span class="traffic-sign-marker${signShapeClass}"><img src="${signImageBaseUrl}${signImageFile}" alt="${escapeHtml(t(task.sign))}"></span>`,
       iconSize: [44, 44],
       iconAnchor: [22, 22],
       tooltipAnchor: [0, -22],
@@ -639,28 +656,28 @@ function renderMapMarkers() {
       icon: taskIcon(task)
     }).addTo(markersLayer);
     const meta = taskTypes[task.type] || { ...taskTypes.other, label: removedTaskTypeLabels[task.type] || taskTypes.other.label };
-    const sign = task.sign ? `<span class="task-map-popup-sign">${escapeHtml(task.sign)}</span>` : "";
+    const sign = task.sign ? `<span class="task-map-popup-sign">${escapeHtml(t(task.sign))}</span>` : "";
     const invasiveSpeciesCredit = task.type === "invasive-species"
-      ? '<a class="task-map-popup-sign-credit" href="https://vieraslajit.fi/lajit/MX.38950" target="_blank" rel="noreferrer">Kuvake: Vieraslajit.fi</a>'
+      ? `<a class="task-map-popup-sign-credit" href="https://vieraslajit.fi/lajit/MX.38950" target="_blank" rel="noreferrer">${t("Kuvake: Vieraslajit.fi")}</a>`
       : "";
     const signCode = task.type === "roadwork" ? "A11" : task.sign?.match(/^([A-E]\d+(?:\.\d+)?)/i)?.[1]?.toUpperCase();
     const signImageFile = signCode ? signImageFiles[signCode] : null;
     const signImage = signImageFile
       ? task.type === "roadwork"
-        ? `<span class="roadwork-sign-icon popup-roadwork-sign"><img class="task-map-popup-sign-image" src="${signImageBaseUrl}${signImageFile}" alt="A11 – Tietyö"><span class="roadwork-alert" aria-hidden="true">!</span></span>`
-        : `<img class="task-map-popup-sign-image" src="${signImageBaseUrl}${signImageFile}" alt="${escapeHtml(task.sign)}">`
+        ? `<span class="roadwork-sign-icon popup-roadwork-sign"><img class="task-map-popup-sign-image" src="${signImageBaseUrl}${signImageFile}" alt="${t("A11 – Tietyö")}"><span class="roadwork-alert" aria-hidden="true">!</span></span>`
+        : `<img class="task-map-popup-sign-image" src="${signImageBaseUrl}${signImageFile}" alt="${escapeHtml(t(task.sign))}">`
       : "";
     const typeImage = taskTypeImages[task.type];
     const taskTypeImage = typeImage
       ? `<img class="task-map-popup-sign-image task-type-popup-image" src="${typeImage.src}" alt="${typeImage.alt}">`
       : "";
     const signImageCredit = signImageFile
-      ? '<a class="task-map-popup-sign-credit" href="https://github.com/finnishtransportagency/liikennemerkit" target="_blank" rel="noreferrer">Kuva: Väylävirasto · CC0</a>'
+      ? `<a class="task-map-popup-sign-credit" href="https://github.com/finnishtransportagency/liikennemerkit" target="_blank" rel="noreferrer">${t("Kuva: Väylävirasto · CC0")}</a>`
       : "";
     const sideLabel = taskSideLabel(task.side);
-    const side = sideLabel ? `<span class="task-map-popup-side">Tien puoli: ${sideLabel}</span>` : "";
-    const description = task.description ? `<p>${escapeHtml(task.description)}</p>` : "";
-    const photo = task.photo ? `<button class="photo-open-button task-map-popup-photo-button" type="button" data-photo-task="${escapeHtml(task.id)}" aria-label="Avaa työkohteen kuva suurena"><img class="task-map-popup-photo" src="${escapeHtml(task.photo)}" alt="Kuva työkohteesta"></button>` : "";
+    const side = sideLabel ? `<span class="task-map-popup-side">${t("Tien puoli")}: ${sideLabel}</span>` : "";
+    const description = task.description ? `<p>${escapeHtml(displayTaskField(task, "description"))}</p>` : "";
+    const photo = task.photo ? `<button class="photo-open-button task-map-popup-photo-button" type="button" data-photo-task="${escapeHtml(task.id)}" aria-label="${t("Avaa työkohteen kuva suurena")}"><img class="task-map-popup-photo" src="${escapeHtml(task.photo)}" alt="${t("Kuva työkohteesta")}"></button>` : "";
     marker.bindPopup(`
       <div class="task-map-popup">
         <span class="task-map-popup-type">${escapeHtml(meta.label)}</span>
@@ -671,11 +688,11 @@ function renderMapMarkers() {
         ${signImageCredit}
         ${side}
         ${description}
-        <span class="task-map-popup-location">${escapeHtml([roadLabel(task.road), taskRoadAddressText(task)].filter(Boolean).join(" · "))}<span class="task-map-popup-location-secondary">${escapeHtml(task.location)}</span></span>
+        <span class="task-map-popup-location">${escapeHtml([roadLabel(task.road), taskRoadAddressText(task)].filter(Boolean).join(" · "))}<span class="task-map-popup-location-secondary">${escapeHtml(displayTaskField(task, "location"))}</span></span>
         ${photo}
         <div class="task-map-popup-actions">
-          <button class="task-map-popup-edit" type="button" data-map-edit="${escapeHtml(task.id)}">Muokkaa</button>
-          <button class="task-map-popup-complete" type="button" data-map-complete="${escapeHtml(task.id)}">✓ Kuittaa valmiiksi</button>
+          <button class="task-map-popup-edit" type="button" data-map-edit="${escapeHtml(task.id)}">${t("Muokkaa")}</button>
+          <button class="task-map-popup-complete" type="button" data-map-complete="${escapeHtml(task.id)}">${t("✓ Kuittaa valmiiksi")}</button>
         </div>
       </div>
     `, { autoPan: false });
@@ -686,7 +703,7 @@ function renderMapMarkers() {
 
 function renderMap() {
   document.querySelector("#map-contract-name").textContent = `${contract.name} · ${contract.area}`;
-  document.querySelector("#contract-roads").textContent = `${contract.officialName} · urakkakoodi ${contract.code}`;
+  document.querySelector("#contract-roads").textContent = `${contract.officialName} · ${isEnglish ? "contract code" : "urakkakoodi"} ${contract.code}`;
   document.querySelector("#contract-area").textContent = contract.area;
   document.querySelector("#contract-count").textContent = String(tasksForContract().length);
   renderMapMarkers();
@@ -708,33 +725,33 @@ function renderTasks() {
       : task.type === "oil-gravel"
         ? '<img class="task-icon-image" src="patching-need-icon.svg" alt="">'
         : task.type === "roadwork"
-          ? `<span class="roadwork-sign-icon task-roadwork-sign"><img class="task-icon-image" src="${signImageBaseUrl}${signImageFiles.A11}" alt="A11 – Tietyö"><span class="roadwork-alert" aria-hidden="true">!</span></span>`
+          ? `<span class="roadwork-sign-icon task-roadwork-sign"><img class="task-icon-image" src="${signImageBaseUrl}${signImageFiles.A11}" alt="${t("A11 – Tietyö")}"><span class="roadwork-alert" aria-hidden="true">!</span></span>`
           : task.type === "hazardous-tree"
             ? `<span class="roadwork-sign-icon task-roadwork-sign"><img class="task-icon-image" src="${typeImage.src}" alt="${typeImage.alt}"><span class="roadwork-alert" aria-hidden="true">!</span></span>`
           : typeImage
             ? `<img class="task-icon-image" src="${typeImage.src}" alt="">`
             : escapeHtml(meta.icon);
-    const signBadge = task.sign ? `<span class="sign-badge">${escapeHtml(task.sign)}</span>` : "";
+    const signBadge = task.sign ? `<span class="sign-badge">${escapeHtml(t(task.sign))}</span>` : "";
     const sideLabel = taskSideLabel(task.side);
-    const sideBadge = sideLabel ? `<span class="side-badge">Tien puoli: ${sideLabel}</span>` : "";
+    const sideBadge = sideLabel ? `<span class="side-badge">${t("Tien puoli")}: ${sideLabel}</span>` : "";
     const invasiveSpeciesCredit = task.type === "invasive-species"
-      ? '<a class="side-badge" href="https://vieraslajit.fi/lajit/MX.38950" target="_blank" rel="noreferrer">Kuvake: Vieraslajit.fi</a>'
+      ? `<a class="side-badge" href="https://vieraslajit.fi/lajit/MX.38950" target="_blank" rel="noreferrer">${t("Kuvake: Vieraslajit.fi")}</a>`
       : "";
-    const photo = task.photo ? `<button class="photo-open-button task-photo-thumb-button" type="button" data-photo-task="${escapeHtml(task.id)}" aria-label="Avaa työkohteen kuva suurena"><img class="task-photo-thumb" src="${escapeHtml(task.photo)}" alt="Työkohteen kuva"></button>` : "";
+    const photo = task.photo ? `<button class="photo-open-button task-photo-thumb-button" type="button" data-photo-task="${escapeHtml(task.id)}" aria-label="${t("Avaa työkohteen kuva suurena")}"><img class="task-photo-thumb" src="${escapeHtml(task.photo)}" alt="${t("Työkohteen kuva")}"></button>` : "";
     return `<article class="task-card" data-task-card="${escapeHtml(task.id)}">
       <div class="task-icon ${meta.className}">${taskIconContent}</div>
       <div class="task-content">
         <div class="task-type-line"><span class="task-type">${escapeHtml(meta.label)}</span></div>
-        ${task.description ? `<h4>${escapeHtml(task.description)}</h4>` : ""}
+        ${task.description ? `<h4>${escapeHtml(displayTaskField(task, "description"))}</h4>` : ""}
         <div class="task-location"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.8c0 3.2-5 7-5 7s-5-3.8-5-7a5 5 0 1 1 10 0Z"/><circle cx="8" cy="6.5" r="1.5"/></svg>${escapeHtml([roadLabel(task.road), taskRoadAddressText(task)].filter(Boolean).join(" · "))}</div>
-        <div class="task-location-secondary">${escapeHtml(task.location)}</div>
-        ${task.photo ? `<button class="photo-open-button task-photo-button" type="button" data-photo-task="${escapeHtml(task.id)}" aria-label="Avaa työkohteen kuva suurena"><img class="task-photo" src="${escapeHtml(task.photo)}" alt="Kuva kohteesta"></button>` : ""}
+        <div class="task-location-secondary">${escapeHtml(displayTaskField(task, "location"))}</div>
+        ${task.photo ? `<button class="photo-open-button task-photo-button" type="button" data-photo-task="${escapeHtml(task.id)}" aria-label="${t("Avaa työkohteen kuva suurena")}"><img class="task-photo" src="${escapeHtml(task.photo)}" alt="${t("Kuva kohteesta")}"></button>` : ""}
         ${signBadge || sideBadge || photo || invasiveSpeciesCredit ? `<div class="task-extra">${signBadge}${sideBadge}${invasiveSpeciesCredit}${photo}</div>` : ""}
         <div class="task-actions">
-          <span class="task-date">${escapeHtml(task.date || "Juuri lisätty")}</span>
+          <span class="task-date">${escapeHtml(displayTaskDate(task.date))}</span>
           <div class="task-action-buttons">
-            <button class="edit-button" type="button" data-edit="${escapeHtml(task.id)}">Muokkaa</button>
-            <button class="complete-button" type="button" data-complete="${escapeHtml(task.id)}">✓ Valmis</button>
+            <button class="edit-button" type="button" data-edit="${escapeHtml(task.id)}">${t("Muokkaa")}</button>
+            <button class="complete-button" type="button" data-complete="${escapeHtml(task.id)}">${t("✓ Valmis")}</button>
           </div>
         </div>
       </div>
@@ -770,8 +787,8 @@ function taskMapPreview(task) {
     }
   }
   return `<figure class="report-map">
-    <div class="report-map-frame" role="img" aria-label="Kartta työpisteen sijainnista">${tiles.join("")}<span class="report-map-marker"></span></div>
-    <figcaption>Kohteen sijainti · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></figcaption>
+    <div class="report-map-frame" role="img" aria-label="${t("Kartta työpisteen sijainnista")}">${tiles.join("")}<span class="report-map-marker"></span></div>
+    <figcaption>${t("Kohteen sijainti")} · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></figcaption>
   </figure>`;
 }
 
@@ -790,22 +807,22 @@ function printTask(taskId, taskOverride = null) {
 
   const meta = taskTypes[task.type] || { ...taskTypes.other, label: removedTaskTypeLabels[task.type] || taskTypes.other.label };
   const details = [
-    ["Urakka", `${contract.name} · ${contract.area}`],
-    ["Työn tyyppi", meta.label],
-    task.sign ? ["Liikennemerkin tunnus", task.sign] : null,
-    task.road ? ["Tieosuus", roadLabel(task.road)] : null,
-    taskRoadAddressText(task) ? ["Tieosoite", taskRoadAddressText(task)] : null,
-    taskSideLabel(task.side) ? ["Tien puoli", taskSideLabel(task.side)] : null,
-    task.location ? ["Sijaintikuvaus", task.location] : null,
-    Number.isFinite(task.lat) && Number.isFinite(task.lng) ? ["Koordinaatit", formatCoordinates({ lat: task.lat, lng: task.lng })] : null,
-    ["Ilmoitettu", task.date || "Juuri lisätty"]
+    [t("Urakka"), `${contract.name} · ${contract.area}`],
+    [t("Työn tyyppi"), meta.label],
+    task.sign ? [t("Liikennemerkin tunnus"), t(task.sign)] : null,
+    task.road ? [t("Tieosuus"), roadLabel(task.road)] : null,
+    taskRoadAddressText(task) ? [t("Tieosoite"), taskRoadAddressText(task)] : null,
+    taskSideLabel(task.side) ? [t("Tien puoli"), taskSideLabel(task.side)] : null,
+    task.location ? [t("Sijaintikuvaus"), displayTaskField(task, "location")] : null,
+    Number.isFinite(task.lat) && Number.isFinite(task.lng) ? [t("Koordinaatit"), formatCoordinates({ lat: task.lat, lng: task.lng })] : null,
+    [t("Ilmoitettu"), displayTaskDate(task.date)]
   ].filter(Boolean);
   const detailsHtml = details.map(([label, value]) => `<div class="detail"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
   const mapLink = Number.isFinite(task.lat) && Number.isFinite(task.lng)
-    ? `<a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(task.lat)}&mlon=${encodeURIComponent(task.lng)}#map=17/${encodeURIComponent(task.lat)}/${encodeURIComponent(task.lng)}">Avaa sijainti kartalla</a>`
+    ? `<a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(task.lat)}&mlon=${encodeURIComponent(task.lng)}#map=17/${encodeURIComponent(task.lat)}/${encodeURIComponent(task.lng)}">${t("Avaa sijainti kartalla")}</a>`
     : "";
   const photo = task.photo
-    ? `<figure><img src="${escapeHtml(task.photo)}" alt="Työkohteen kuva"><figcaption>Työkohteen kuva</figcaption></figure>`
+    ? `<figure><img src="${escapeHtml(task.photo)}" alt="${t("Työkohteen kuva")}"><figcaption>${t("Työkohteen kuva")}</figcaption></figure>`
     : "";
   const mapPreview = taskMapPreview(task);
   const reportMedia = photo || mapPreview
@@ -815,11 +832,11 @@ function printTask(taskId, taskOverride = null) {
   printWindow.opener = null;
   printWindow.document.open();
   printWindow.document.write(`<!doctype html>
-    <html lang="fi">
+    <html lang="${window.mhuI18n.language}">
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>${escapeHtml(meta.label)} – ${escapeHtml(task.location || roadLabel(task.road || ""))}</title>
+        <title>${escapeHtml(meta.label)} – ${escapeHtml(displayTaskField(task, "location") || roadLabel(task.road || ""))}</title>
         <style>
           @page { size: A4 portrait; margin: 18mm; }
           * { box-sizing: border-box; }
@@ -852,16 +869,16 @@ function printTask(taskId, taskOverride = null) {
       </head>
       <body>
         <header>
-          <div class="brand">MHU Työkartta · Työraportti</div>
+          <div class="brand">${t("MHU Työkartta · Työraportti")}</div>
           <h1>${escapeHtml(meta.label)}</h1>
-          <div class="subtitle">${escapeHtml([roadLabel(task.road || ""), task.location].filter(Boolean).join(" · "))}</div>
+          <div class="subtitle">${escapeHtml([roadLabel(task.road || ""), displayTaskField(task, "location")].filter(Boolean).join(" · "))}</div>
         </header>
-        <h2>Työn tiedot</h2>
+        <h2>${t("Työn tiedot")}</h2>
         <dl>${detailsHtml}</dl>
-        ${task.description ? `<h2>Kuvaus</h2><div class="description">${escapeHtml(task.description)}</div>` : ""}
+        ${task.description ? `<h2>${t("Kuvaus")}</h2><div class="description">${escapeHtml(displayTaskField(task, "description"))}</div>` : ""}
         ${reportMedia}
         ${mapLink ? `<p>${mapLink}</p>` : ""}
-        <footer>Tulostettu ${escapeHtml(new Intl.DateTimeFormat("fi-FI", { dateStyle: "long", timeStyle: "short" }).format(new Date()))}</footer>
+        <footer>${t("Tulostettu")} ${escapeHtml(new Intl.DateTimeFormat(isEnglish ? "en-GB" : "fi-FI", { dateStyle: "long", timeStyle: "short" }).format(new Date()))}</footer>
         <script>window.addEventListener("load", () => window.print());<\/script>
       </body>
     </html>`);
@@ -888,7 +905,7 @@ function printEditedTask() {
       : savedTask.location,
     lat: position.lat,
     lng: position.lng,
-    description: document.querySelector("#work-description").value.trim(),
+    description: formDescription(savedTask),
     photo: photoData
   });
 }
@@ -913,24 +930,24 @@ function openModal(taskToEdit = null) {
     map.removeLayer(draftMarker);
     draftMarker = null;
   }
-  document.querySelector("#photo-copy-title").textContent = "Lisää kuva";
-  document.querySelector("#photo-copy-hint").textContent = "PNG, JPG tai HEIC";
+  document.querySelector("#photo-copy-title").textContent = t("Lisää kuva");
+  document.querySelector("#photo-copy-hint").textContent = t("PNG, JPG tai HEIC");
   document.querySelector("#photo-preview").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>`;
   formError.hidden = true;
   editingTaskId = taskToEdit?.id || null;
-  document.querySelector("#modal-eyebrow").textContent = editingTaskId ? "MUOKKAA MERKINTÄÄ" : "UUSI MERKINTÄ KARTALLE";
-  document.querySelector("#modal-title").textContent = editingTaskId ? "Muokkaa havaintoa" : "Lisää työ";
+  document.querySelector("#modal-eyebrow").textContent = editingTaskId ? t("MUOKKAA MERKINTÄÄ") : t("UUSI MERKINTÄ KARTALLE");
+  document.querySelector("#modal-title").textContent = editingTaskId ? t("Muokkaa havaintoa") : t("Lisää työ");
   document.querySelector("#print-edit-task-button").hidden = !editingTaskId;
   document.querySelector("#save-work-button").innerHTML = editingTaskId
-    ? "Tallenna muutokset"
-    : "<span>+</span> Lisää työ kartalle";
+    ? t("Tallenna muutokset")
+    : `<span>+</span> ${t("Lisää työ kartalle")}`;
   setPickingLocation(false);
   if (taskToEdit) {
     typeSelect.value = taskToEdit.type;
     signSelect.value = taskToEdit.sign || "";
     setRoadDisplay(taskToEdit.road);
     sideSelect.value = taskToEdit.side || "";
-    document.querySelector("#work-description").value = taskToEdit.description || "";
+    document.querySelector("#work-description").value = displayTaskField(taskToEdit, "description") || "";
     pickedPosition = { lat: taskToEdit.lat, lng: taskToEdit.lng };
     const editSnapped = Number.isFinite(taskToEdit.lat) && Number.isFinite(taskToEdit.lng)
       ? nearestPointOnRoad(L.latLng(taskToEdit.lat, taskToEdit.lng), taskToEdit.road)
@@ -942,8 +959,8 @@ function openModal(taskToEdit = null) {
     if (taskToEdit.photo) {
       photoData = taskToEdit.photo;
       document.querySelector("#photo-preview").innerHTML = `<img src="${escapeHtml(photoData)}" alt="">`;
-      document.querySelector("#photo-copy-title").textContent = "Nykyinen kuva";
-      document.querySelector("#photo-copy-hint").textContent = "Säilyy, jos et valitse uutta kuvaa";
+      document.querySelector("#photo-copy-title").textContent = t("Nykyinen kuva");
+      document.querySelector("#photo-copy-hint").textContent = t("Säilyy, jos et valitse uutta kuvaa");
     }
   }
   updateTypeFields();
@@ -1000,7 +1017,7 @@ function resetSignSearch() {
 }
 
 function showToast(message) {
-  toast.textContent = message;
+  toast.textContent = t(message);
   toast.classList.add("visible");
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 2800);
@@ -1036,7 +1053,7 @@ if (isPublicDemo) {
   document.querySelector(".profile-menu-container").hidden = true;
   document.querySelector(".topbar-separator").hidden = true;
   document.querySelector("#reset-demo-button").addEventListener("click", () => {
-    if (!window.confirm("Poistetaanko tämän selaimen demotyöt ja palautetaanko esimerkkityöt?")) return;
+    if (!window.confirm(t("Poistetaanko tämän selaimen demotyöt ja palautetaanko esimerkkityöt?"))) return;
     const previousTasks = currentTasks;
     currentTasks = seedTasks.map(task => ({ ...task }));
     if (!saveTasks()) {
@@ -1142,8 +1159,8 @@ document.querySelector("#sign-search-button").addEventListener("click", () => {
     group.hidden = !Array.from(group.querySelectorAll("option")).some(option => !option.hidden);
   }
   signSearchStatus.textContent = query
-    ? matches ? `${matches} merkkiä löytyi.` : "Merkkiä ei löytynyt. Kokeile Väyläviraston kuvastoa."
-    : "Kaikki merkit näytetään.";
+    ? matches ? (isEnglish ? `${matches} signs found.` : `${matches} merkkiä löytyi.`) : t("Merkkiä ei löytynyt. Kokeile Väyläviraston kuvastoa.")
+    : t("Kaikki merkit näytetään.");
 });
 signSearchQuery.addEventListener("keydown", event => {
   if (event.key === "Enter") {
@@ -1172,7 +1189,7 @@ map.on("click", event => {
     setPickingLocation(false);
     modalBackdrop.hidden = false;
     document.body.style.overflow = "hidden";
-    showToast(`Sijainti kiinnitetty ${roadLabel(snapped.roadId)}-tieosuudelle.`);
+    showToast(isEnglish ? `Location set on ${roadLabel(snapped.roadId)}.` : `Sijainti kiinnitetty ${roadLabel(snapped.roadId)}-tieosuudelle.`);
     return;
   }
 
@@ -1183,7 +1200,7 @@ map.on("click", event => {
     return;
   }
   setDraftPosition(closest.roadId, closest.latlng, closest);
-  showToast(`Uusi työ avattu sijainnista ${roadLabel(closest.roadId)}-tieosuudella.`);
+  showToast(isEnglish ? `New task opened at ${roadLabel(closest.roadId)}.` : `Uusi työ avattu sijainnista ${roadLabel(closest.roadId)}-tieosuudella.`);
 });
 
 taskList.addEventListener("click", event => {
@@ -1222,13 +1239,13 @@ photoInput.addEventListener("change", () => {
   const file = photoInput.files && photoInput.files[0];
   if (!file) return;
   if (!file.type.startsWith("image/")) {
-    formError.textContent = "Valitse kuvatiedosto.";
+    formError.textContent = t("Valitse kuvatiedosto.");
     formError.hidden = false;
     photoInput.value = "";
     return;
   }
   if (file.size > 4 * 1024 * 1024) {
-    formError.textContent = "Kuvan enimmäiskoko on 4 Mt.";
+    formError.textContent = t("Kuvan enimmäiskoko on 4 Mt.");
     formError.hidden = false;
     photoInput.value = "";
     return;
@@ -1236,18 +1253,18 @@ photoInput.addEventListener("change", () => {
   const reader = new FileReader();
   reader.addEventListener("load", () => {
     if (typeof reader.result !== "string") {
-      formError.textContent = "Kuvan esikatselua ei voitu lukea.";
+      formError.textContent = t("Kuvan esikatselua ei voitu lukea.");
       formError.hidden = false;
       return;
     }
     photoData = reader.result;
     document.querySelector("#photo-preview").innerHTML = `<img src="${photoData}" alt="">`;
     document.querySelector("#photo-copy-title").textContent = file.name;
-    document.querySelector("#photo-copy-hint").textContent = `${(file.size / 1024).toFixed(0)} kt`;
+    document.querySelector("#photo-copy-hint").textContent = `${(file.size / 1024).toFixed(0)} ${isEnglish ? "KB" : "kt"}`;
     formError.hidden = true;
   });
   reader.addEventListener("error", () => {
-    formError.textContent = "Kuvan lukeminen epäonnistui. Kokeile toista kuvatiedostoa.";
+    formError.textContent = t("Kuvan lukeminen epäonnistui. Kokeile toista kuvatiedostoa.");
     formError.hidden = false;
   });
   reader.readAsDataURL(file);
@@ -1255,18 +1272,18 @@ photoInput.addEventListener("change", () => {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
-  const description = document.querySelector("#work-description").value.trim();
   if (!pickedPosition || !roadSelect.value || (typeSelect.value === "sign" && !signSelect.value)) {
-    formError.textContent = "Valitse sijainti kartalta ja täytä muut pakolliset kentät.";
+    formError.textContent = t("Valitse sijainti kartalta ja täytä muut pakolliset kentät.");
     formError.hidden = false;
     return;
   }
   const editedTask = editingTaskId ? currentTasks.find(task => task.id === editingTaskId) : null;
   if (editingTaskId && !editedTask) {
-    formError.textContent = "Muokattavaa työtä ei enää löydy. Sulje lomake ja yritä uudelleen.";
+    formError.textContent = t("Muokattavaa työtä ei enää löydy. Sulje lomake ja yritä uudelleen.");
     formError.hidden = false;
     return;
   }
+  const description = formDescription(editedTask);
   const task = {
     ...(editedTask || {}),
     id: editedTask?.id || `task-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -1327,7 +1344,9 @@ function showUserPosition(position) {
   if (firstFix) {
     firstFix = false;
     map.flyTo(location, Math.max(map.getZoom(), 16));
-    showToast(Number.isFinite(accuracy) ? `Sijaintiseuranta päällä (tarkkuus noin ±${Math.round(accuracy)} m).` : "Sijaintiseuranta päällä.");
+    showToast(Number.isFinite(accuracy)
+      ? isEnglish ? `Location tracking enabled (accuracy approximately ±${Math.round(accuracy)} m).` : `Sijaintiseuranta päällä (tarkkuus noin ±${Math.round(accuracy)} m).`
+      : "Sijaintiseuranta päällä.");
   } else if (followUser) {
     map.panTo(location, { animate: true, duration: 0.5 });
   }
@@ -1398,8 +1417,8 @@ function updateFullscreenButton() {
   const active = isMapFullscreen();
   fullscreenButton.setAttribute("aria-pressed", String(active));
   fullscreenButton.classList.toggle("selected", active);
-  fullscreenButton.title = active ? "Poistu koko näytöstä" : "Koko näyttö";
-  fullscreenButton.setAttribute("aria-label", active ? "Poistu kartan koko näytön tilasta" : "Näytä kartta koko näytöllä");
+  fullscreenButton.title = active ? t("Poistu koko näytöstä") : t("Koko näyttö");
+  fullscreenButton.setAttribute("aria-label", active ? t("Poistu kartan koko näytön tilasta") : t("Näytä kartta koko näytöllä"));
   mapPanel.classList.toggle("map-panel-fullscreen", document.fullscreenElement === mapPanel);
   mapPanel.classList.toggle("map-panel-fullscreen-fallback", fakeFullscreenActive);
   document.body.classList.toggle("map-fullscreen-fallback-active", fakeFullscreenActive);
@@ -1444,9 +1463,9 @@ function updateProfileDisplay() {
   const isDemoUser = localStorage.getItem("mhu-tyokartta-demo-user-v1") === "1";
   const name = isDemoUser ? "Fluent-demo" : "Veeti Nurminen";
   document.querySelector(".user-name").textContent = name;
-  document.querySelector(".user-role").textContent = isDemoUser ? "Kokeilukäyttäjä" : "Työnjohto";
+  document.querySelector(".user-role").textContent = isDemoUser ? t("Kokeilukäyttäjä") : t("Työnjohto");
   document.querySelector("#profile-menu-button").textContent = isDemoUser ? "FD" : "VN";
-  document.querySelector("#profile-menu-button").setAttribute("aria-label", `${name}, avaa käyttäjävalikko`);
+  document.querySelector("#profile-menu-button").setAttribute("aria-label", isEnglish ? `${name}, open profile menu` : `${name}, avaa käyttäjävalikko`);
   document.querySelector("#profile-menu strong").textContent = name;
 }
 updateProfileDisplay();

@@ -5,6 +5,8 @@
 // vahingossa tai sivullisille, kunnes vahvempi suojaus (esim. Cloudflare Access)
 // otetaan käyttöön.
 (function () {
+  if (new URLSearchParams(window.location.search).get("demo") === "1") return;
+
   const unlockStorageKey = "mhu-tyokartta-unlocked-v2";
   const demoUserStorageKey = "mhu-tyokartta-demo-user-v1";
   const allowedAccounts = [

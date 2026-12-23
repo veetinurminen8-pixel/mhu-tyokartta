@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f6f3">
     <title>Työkartta | MHU</title>
-    <script src="auth-gate.js?v=fluentdemo-account"></script>
+    <script src="auth-gate.js?v=public-demo-1"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="styles.css?v=desktop-scroll-panel">
+    <link rel="stylesheet" href="styles.css?v=public-demo-1">
   </head>
   <body>
     <div class="app-shell">
@@ -51,6 +51,13 @@
         </header>
 
         <section class="content">
+          <section class="demo-notice" id="demo-notice" aria-label="Julkisen demon tiedot" hidden>
+            <div>
+              <strong>Julkinen demo</strong>
+              <p>Älä lisää oikeita tai luottamuksellisia tietoja. Työt tallentuvat vain tähän selaimeen ja omat demotyöt poistuvat 24 tunnin kuluttua.</p>
+            </div>
+            <button type="button" id="reset-demo-button">Tyhjennä omat demotyöt</button>
+          </section>
           <div class="page-heading">
             <div>
               <div class="breadcrumb">Työt <span>/</span> Karttanäkymä</div>
@@ -283,6 +290,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="jamsa-roads.js"></script>
-    <script src="app.js?v=fluent-demo-profile"></script>
+    <script src="app.js?v=public-demo-1"></script>
   </body>
 </html>

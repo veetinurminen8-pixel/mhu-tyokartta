@@ -118,8 +118,11 @@ const taskTypeImages = {
   "rest-area": { src: "rest-area-icon.png?v=generated-bus-shelter", alt: "Pysäkkikatos" },
   "guardrail-damage": { src: "guardrail-damage-icon.png", alt: "Tienkaide ja punainen rasti" }
 };
-const storageKey = "mhu-tyokartta-jamsa-v2";
-const visibleTypesStorageKey = "mhu-tyokartta-visible-types-v1";
+const isPublicDemo = new URLSearchParams(window.location.search).get("demo") === "1";
+const demoLifetimeMs = 24 * 60 * 60 * 1000;
+const storageSuffix = isPublicDemo ? "-public-demo" : "";
+const storageKey = `mhu-tyokartta-jamsa-v2${storageSuffix}`;
+const visibleTypesStorageKey = `mhu-tyokartta-visible-types-v1${storageSuffix}`;
 const taskTypesText = ["A15 – suojatien ennakkovaroitus", "A20.1 – hirvi", "C32 – nopeusrajoitus", "E1 – suojatie"];
 const seedTasks = [
   { id: "jamsa-01", contract: contract.id, type: "sign", sign: taskTypesText[0], road: "56", lat: 61.8508, lng: 25.1753, location: "Jämsä · keskusta", description: "Suojatien ennakkovaroitusmerkki on haalistunut. Uusitaan merkki ja tarkistetaan kiinnitys.", date: "Tänään, 09.42" },
@@ -228,7 +231,7 @@ function roadClassColor(tie) {
   return "#ff6e26";
 }
 
-const roadColorThemeStorageKey = "mhu-tyokartta-tie-varitreema-v1";
+const roadColorThemeStorageKey = `mhu-tyokartta-tie-varitreema-v1${storageSuffix}`;
 const roadColorThemes = {
   class: feature => roadClassColor(feature?.properties?.tie),
   mono: () => "#b9633e"
@@ -276,6 +279,26 @@ const draftIcon = L.divIcon({
   iconAnchor: [16, 33]
 });
 
+function expireDemoTasks(tasks, now = Date.now()) {
+  let changed = false;
+  const remaining = [];
+  for (const task of tasks) {
+    if (task.demoExpiresAt === undefined) {
+      remaining.push(task);
+    } else {
+      if (!Number.isFinite(task.demoExpiresAt)) throw new Error("Demotyön vanhenemisaika on virheellinen.");
+      if (task.demoExpiresAt > now) {
+        remaining.push(task);
+      } else {
+        changed = true;
+        const original = seedTasks.find(seed => seed.id === task.id);
+        if (original) remaining.push({ ...original });
+      }
+    }
+  }
+  return { tasks: remaining, changed };
+}
+
 function loadTasks() {
   try {
     const saved = localStorage.getItem(storageKey);
@@ -304,15 +327,21 @@ function loadTasks() {
       migrated = true;
       return { ...task, sign: correctedSign };
     });
+    let result = tasks;
+    if (isPublicDemo) {
+      const expired = expireDemoTasks(tasks);
+      result = expired.tasks;
+      migrated = migrated || expired.changed;
+    }
     if (migrated) {
       try {
-        localStorage.setItem(storageKey, JSON.stringify(tasks));
+        localStorage.setItem(storageKey, JSON.stringify(result));
       } catch (error) {
-        console.error("Korjattujen liikennemerkkitunnusten tallentaminen epäonnistui.", error);
-        window.setTimeout(() => showToast("Liikennemerkkien tunnukset korjattiin näkymässä, mutta tallennus epäonnistui."), 0);
+        console.error("Töiden muutosten tallentaminen epäonnistui.", error);
+        window.setTimeout(() => showToast("Töiden muutoksia ei voitu tallentaa selaimeen."), 0);
       }
     }
-    return tasks;
+    return result;
   } catch (error) {
     console.error("Tallennettujen töiden lukeminen epäonnistui.", error);
     window.setTimeout(() => showToast("Tallennettuja töitä ei voitu lukea. Käytössä ovat esimerkkitiedot."), 0);
@@ -1001,6 +1030,40 @@ renderMapTypeFilters();
 renderTasks();
 map.whenReady(() => window.setTimeout(() => map.invalidateSize(), 100));
 
+if (isPublicDemo) {
+  document.querySelector("#demo-notice").hidden = false;
+  document.querySelector(".user-info").hidden = true;
+  document.querySelector(".profile-menu-container").hidden = true;
+  document.querySelector(".topbar-separator").hidden = true;
+  document.querySelector("#reset-demo-button").addEventListener("click", () => {
+    if (!window.confirm("Poistetaanko tämän selaimen demotyöt ja palautetaanko esimerkkityöt?")) return;
+    const previousTasks = currentTasks;
+    currentTasks = seedTasks.map(task => ({ ...task }));
+    if (!saveTasks()) {
+      currentTasks = previousTasks;
+      return;
+    }
+    closeModal();
+    renderTasks();
+    showToast("Demotyöt tyhjennetty ja esimerkkityöt palautettu.");
+  });
+  const removeExpiredDemoTasks = () => {
+    const expired = expireDemoTasks(currentTasks);
+    if (!expired.changed) return;
+    currentTasks = expired.tasks;
+    const saved = saveTasks();
+    renderTasks();
+    showToast(saved ? "Vanhentuneet demotyöt poistettiin." : "Vanhentuneet demotyöt poistettiin näkymästä, mutta tallennus epäonnistui.");
+  };
+  window.setInterval(removeExpiredDemoTasks, 30000);
+  window.addEventListener("focus", removeExpiredDemoTasks);
+  window.addEventListener("storage", event => {
+    if (event.storageArea !== localStorage || event.key !== storageKey) return;
+    currentTasks = loadTasks();
+    renderTasks();
+  });
+}
+
 contractSelect.addEventListener("change", () => {
   contractSelect.value = contract.id;
 });
@@ -1219,6 +1282,7 @@ form.addEventListener("submit", event => {
     photo: photoData,
     date: editedTask?.date || `Tänään, ${new Intl.DateTimeFormat("fi-FI", { hour: "2-digit", minute: "2-digit" }).format(new Date())}`
   };
+  if (isPublicDemo) task.demoExpiresAt = editedTask?.demoExpiresAt ?? Date.now() + demoLifetimeMs;
   if (editedTask) {
     currentTasks = currentTasks.map(existing => existing.id === editedTask.id ? task : existing);
     const saved = saveTasks();
@@ -1424,7 +1488,7 @@ document.querySelector("#sort-button").addEventListener("click", () => {
   showToast("Työt järjestetty uudelleen.");
 });
 const dashboardGrid = document.querySelector(".dashboard-grid");
-const workLayoutStorageKey = "mhu-tyokartta-work-layout-v1";
+const workLayoutStorageKey = `mhu-tyokartta-work-layout-v1${storageSuffix}`;
 const workLayoutButtons = document.querySelectorAll(".work-layout-button");
 function setWorkLayout(layout) {
   const showBelow = layout === "below";

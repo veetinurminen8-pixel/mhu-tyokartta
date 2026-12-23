@@ -48,10 +48,15 @@ button { color: inherit; }
 .status-dot { width: 7px; height: 7px; background: #4da878; border-radius: 50%; box-shadow: 0 0 0 3px #e9f4ec; }
 .topbar-separator { height: 28px; width: 1px; background: var(--line); }
 .user-info { display: grid; gap: 2px; text-align: right; }
+.user-info[hidden], .profile-menu-container[hidden], .topbar-separator[hidden] { display: none; }
 .user-name { font-size: 11px; font-weight: 600; }
 .user-role { font-size: 10px; color: #879088; }
 .avatar-large { width: 35px; height: 35px; }
 .content { max-width: 1560px; margin: 0 auto; padding: 32px 43px 20px; }
+.demo-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding: 14px 16px; border: 1px solid #e6d6a1; border-radius: 10px; background: #fff9e8; color: #56451d; font-size: 13px; }
+.demo-notice[hidden] { display: none; }
+.demo-notice p { margin: 4px 0 0; line-height: 1.5; }
+.demo-notice button { padding: 8px 12px; border: 1px solid #bba775; border-radius: 7px; background: #fff; cursor: pointer; font-weight: 600; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 23px; flex-wrap: wrap; row-gap: 12px; }
 .breadcrumb { font-size: 10px; color: #89928b; margin-bottom: 10px; }
 .breadcrumb span { padding: 0 5px; color: #b4bcb6; }
@@ -455,7 +460,7 @@ body.map-fullscreen-fallback-active { overflow: hidden; }
   html, body { width: 297mm; height: 190mm; min-height: 0; max-height: 190mm; overflow: hidden; background: #fff; }
   .app-shell, .workspace, .content, .dashboard-grid { display: block; width: 297mm; height: 190mm; max-width: none; min-height: 0; max-height: 190mm; margin: 0; padding: 0; overflow: hidden; }
   .app-shell { box-sizing: border-box; }
-  .rail, .topbar, .page-heading, .contract-card, .work-panel, .page-footer { display: none !important; }
+  .rail, .topbar, .demo-notice, .page-heading, .contract-card, .work-panel, .page-footer { display: none !important; }
   .map-panel, .map-panel:fullscreen, .map-panel.map-panel-fullscreen, .map-panel.map-panel-fullscreen-fallback { position: static; inset: auto; display: flex; width: 287mm; height: 180mm; min-height: 0; margin: 5mm; border: 0; border-radius: 0; overflow: hidden; box-shadow: none; page-break-inside: avoid; break-inside: avoid; }
   body.map-fullscreen-fallback-active { overflow: visible; }
   .map-heading { min-height: 0; padding: 0 0 2mm; border: 0; }
